@@ -75,6 +75,36 @@ def _guess_service(port: int) -> Optional[str]:
         return socket.getservbyport(port, "tcp")
     except OSError:
         return None
+    
+async def _grab_banner(host: str, port: int, timeout_s: float) -> Optional[str]:
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host=host, port=port),
+            timeout=timeout_s,
+        )
+
+        banner = None
+
+        if port in (80, 8080, 8000):
+            writer.write(b"HEAD / HTTP/1.0\r\nHost: localhost\r\n\r\n")
+            await writer.drain()
+            data = await asyncio.wait_for(reader.read(256), timeout=timeout_s)
+            banner = data.decode(errors="ignore").strip().replace("\r", " ").replace("\n", " ")
+
+        elif port == 22:
+            data = await asyncio.wait_for(reader.read(256), timeout=timeout_s)
+            banner = data.decode(errors="ignore").strip().replace("\r", " ").replace("\n", " ")
+
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+        return banner or None
+
+    except Exception:
+        return None
 
 
 async def scan_host(
@@ -91,11 +121,13 @@ async def scan_host(
         async with sem:
             ok = await _connect_check(host, port, timeout_s)
             if ok:
+                banner = await _grab_banner(host, port, timeout_s)
                 open_ports.append(
                     PortResult(
                         port=port,
                         protocol="tcp",
                         service_guess=_guess_service(port),
+                        banner=banner,
                     )
                 )
             if rate_limit_delay_s > 0:
