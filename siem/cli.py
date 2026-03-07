@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import typer
+from rich import print
+from rich.table import Table
+
+from .ingest import parse_auth_lines
+from .store import fetch_events, init_db, insert_event
+
+app = typer.Typer(add_completion=False)
+
+
+@app.command("init-db")
+def init_db_cmd(
+    db: Path = typer.Option(Path("out/siem.db"), "--db"),
+):
+    init_db(str(db))
+    print(f"[green]Initialized database:[/green] {db}")
+
+
+@app.command("ingest-auth")
+def ingest_auth_cmd(
+    db: Path = typer.Option(Path("out/siem.db"), "--db"),
+    input: Path = typer.Option(..., "--input", exists=True, file_okay=True, dir_okay=False),
+):
+    init_db(str(db))
+
+    count = 0
+    for event in parse_auth_lines(str(input)):
+        insert_event(str(db), event)
+        count += 1
+
+    print(f"[green]Ingested auth events:[/green] {count}")
+
+
+@app.command("show-events")
+def show_events_cmd(
+    db: Path = typer.Option(Path("out/siem.db"), "--db"),
+    limit: int = typer.Option(20, "--limit"),
+):
+    rows = fetch_events(str(db), limit=limit)
+
+    table = Table(title="SIEM Events")
+    table.add_column("ID")
+    table.add_column("Timestamp")
+    table.add_column("Type")
+    table.add_column("Severity")
+    table.add_column("Source IP")
+    table.add_column("User")
+
+    for row in rows:
+        table.add_row(
+            str(row["id"]),
+            row["timestamp"],
+            row["event_type"],
+            row["severity"],
+            row["src_ip"] or "-",
+            row["username"] or "-",
+        )
+
+    print(table)
+
+
+if __name__ == "__main__":
+    app()
