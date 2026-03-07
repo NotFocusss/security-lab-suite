@@ -8,12 +8,12 @@ import typer
 from rich import print
 from rich.table import Table
 
-from .core import DEFAULT_PORTS, scan, write_inventory_json
+from .core import DEFAULT_PORTS, scan, write_inventory_json, write_topology_dot
 
 app = typer.Typer(add_completion=False)
 
 
-@app.command()
+@app.command("scan")
 def scan_cmd(
     allowlist: Path = typer.Option(..., "--allowlist", exists=True, file_okay=True, dir_okay=False),
     i_own_this: bool = typer.Option(False, "--i-own-this"),
@@ -106,6 +106,44 @@ def scan_cmd(
     print(table)
     print(f"[green]Wrote inventory:[/green] {out}")
 
+@app.command("viz")
+def viz(
+    input: Path = typer.Option(..., "--input", exists=True, file_okay=True, dir_okay=False),
+    out: Path = typer.Option(Path("out/topology.dot"), "--out"),
+):
+    import json
+    from .core import HostInventory, PortResult
+
+    with open(input, "r", encoding="utf-8") as f:
+        payload = json.load(f)
+
+    inventories = []
+
+    for host in payload.get("hosts", []):
+        ports = [
+            PortResult(
+                port=p["port"],
+                protocol=p.get("protocol", "tcp"),
+                service_guess=p.get("service_guess"),
+                banner=p.get("banner"),
+            )
+            for p in host.get("ports", [])
+        ]
+
+        inventories.append(
+            HostInventory(
+                host=host["host"],
+                ports=ports,
+                timestamp=host["timestamp"],
+                source=host.get("source", "mapper"),
+            )
+        )
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    write_topology_dot(inventories, str(out))
+
+    print(f"[green]Wrote topology:[/green] {out}")
 
 if __name__ == "__main__":
     app()

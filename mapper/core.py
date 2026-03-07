@@ -200,3 +200,27 @@ def write_inventory_json(inventories: List[HostInventory], out_path: str) -> Non
 
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
+        
+        
+def write_topology_dot(inventories: List[HostInventory], out_path: str) -> None:
+    lines = [
+        "graph network {",
+        '  rankdir="LR";',
+        '  "scanner" [shape=box];',
+    ]
+
+    for inv in inventories:
+        host_node = inv.host
+        lines.append(f'  "{host_node}" [shape=ellipse];')
+        lines.append(f'  "scanner" -- "{host_node}";')
+
+        for p in inv.ports:
+            label = f"{inv.host}:{p.port}"
+            service = p.service_guess or "unknown"
+            lines.append(f'  "{label}" [shape=note, label="{p.port}/{service}"];')
+            lines.append(f'  "{host_node}" -- "{label}";')
+
+    lines.append("}")
+
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
