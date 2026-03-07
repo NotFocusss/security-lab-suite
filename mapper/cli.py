@@ -32,16 +32,38 @@ def scan_cmd(
 
     if ports:
         port_list: List[int] = []
-        for x in ports.split(","):
-            x = x.strip()
-            if not x:
+
+        for part in ports.split(","):
+            part = part.strip()
+            if not part:
                 continue
-            port = int(x)
-            if port < 1 or port > 65535:
-                raise typer.BadParameter(f"Invalid port: {port}")
-            port_list.append(port)
+
+            # Handle ranges like 1-1024
+            if "-" in part:
+                start_str, end_str = part.split("-", 1)
+
+                start = int(start_str)
+                end = int(end_str)
+
+                if start < 1 or end > 65535 or start > end:
+                    raise typer.BadParameter(f"Invalid port range: {part}")
+
+                port_list.extend(range(start, end + 1))
+
+            else:
+                port = int(part)
+
+                if port < 1 or port > 65535:
+                    raise typer.BadParameter(f"Invalid port: {port}")
+
+                port_list.append(port)
+
+        # Remove duplicates
+        port_list = sorted(set(port_list))
+
         if not port_list:
             raise typer.BadParameter("No valid ports provided.")
+
     else:
         port_list = DEFAULT_PORTS
 

@@ -1,12 +1,25 @@
 {
-  "generated_at": "2026-03-07T22:05:36Z",
+  "generated_at": "2026-03-07T22:09:01Z",
   "count_hosts": 1,
   "hosts": [
     {
       "host": "127.0.0.1",
-      "timestamp": "2026-03-07T22:05:36Z",
+      "timestamp": "2026-03-07T22:09:01Z",
       "source": "mapper",
-      "ports": []
+      "ports": [
+        {
+          "port": 135,
+          "protocol": "tcp",
+          "service_guess": "epmap",
+          "banner": null
+        },
+        {
+          "port": 445,
+          "protocol": "tcp",
+          "service_guess": "microsoft-ds",
+          "banner": null
+        }
+      ]
     }
   ]
 }
