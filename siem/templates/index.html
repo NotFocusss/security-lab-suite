@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Security Lab Suite Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -45,6 +46,11 @@
         }
         .muted {
             color: #94a3b8;
+        }
+        canvas {
+            background: #0b1220;
+            border-radius: 8px;
+            padding: 8px;
         }
     </style>
 </head>
@@ -144,6 +150,104 @@
                 </tbody>
             </table>
         </div>
+
+        <div class="card">
+            <h2>Network Inventory</h2>
+            {% if inventory %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Host</th>
+                            <th>Port</th>
+                            <th>Service</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in inventory %}
+                        <tr>
+                            <td>{{ row.host }}</td>
+                            <td>{{ row.port }}</td>
+                            <td>{{ row.service }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No inventory loaded.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Event Type Chart</h2>
+            <canvas id="eventTypeChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>Top Source IP Chart</h2>
+            <canvas id="sourceIpChart"></canvas>
+        </div>
     </div>
+
+    <script>
+        const eventTypeCtx = document.getElementById("eventTypeChart");
+        new Chart(eventTypeCtx, {
+            type: "bar",
+            data: {
+                labels: {{ chart_event_labels | safe }},
+                datasets: [{
+                    label: "Events",
+                    data: {{ chart_event_values | safe }}
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: "#e2e8f0" }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#e2e8f0" },
+                        grid: { color: "#334155" }
+                    },
+                    y: {
+                        ticks: { color: "#e2e8f0" },
+                        grid: { color: "#334155" }
+                    }
+                }
+            }
+        });
+
+        const sourceIpCtx = document.getElementById("sourceIpChart");
+        new Chart(sourceIpCtx, {
+            type: "bar",
+            data: {
+                labels: {{ chart_ip_labels | safe }},
+                datasets: [{
+                    label: "Requests",
+                    data: {{ chart_ip_values | safe }}
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: "#e2e8f0" }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#e2e8f0" },
+                        grid: { color: "#334155" }
+                    },
+                    y: {
+                        ticks: { color: "#e2e8f0" },
+                        grid: { color: "#334155" }
+                    }
+                }
+            }
+        });
+    </script>
 </body>
 </html>

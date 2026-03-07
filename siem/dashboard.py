@@ -26,7 +26,6 @@ def load_inventory():
         data = json.load(f)
 
     hosts = []
-
     for h in data.get("hosts", []):
         for p in h.get("ports", []):
             hosts.append(
@@ -36,7 +35,6 @@ def load_inventory():
                     "service": p.get("service_guess") or "-",
                 }
             )
-
     return hosts
 
 
@@ -57,6 +55,12 @@ def index(request: Request):
     ]
     bruteforce_alerts = detect_bruteforce(auth_fail_events, threshold=2)
 
+    chart_event_labels = [row["event_type"] for row in event_type_counts]
+    chart_event_values = [row["count"] for row in event_type_counts]
+
+    chart_ip_labels = [row["src_ip"] for row in source_ips]
+    chart_ip_values = [row["count"] for row in source_ips]
+
     return templates.TemplateResponse(
         "index.html",
         {
@@ -66,5 +70,9 @@ def index(request: Request):
             "source_ips": source_ips,
             "bruteforce_alerts": bruteforce_alerts,
             "inventory": inventory,
+            "chart_event_labels": json.dumps(chart_event_labels),
+            "chart_event_values": json.dumps(chart_event_values),
+            "chart_ip_labels": json.dumps(chart_ip_labels),
+            "chart_ip_values": json.dumps(chart_ip_values),
         },
     )
