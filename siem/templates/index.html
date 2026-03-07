@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Lab Suite Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        h1, h2 {
+            margin-bottom: 10px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: #111827;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #334155;
+            vertical-align: top;
+        }
+        th {
+            color: #93c5fd;
+        }
+        .alert {
+            color: #fca5a5;
+            font-weight: bold;
+        }
+        .muted {
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <h1>Security Lab Suite Dashboard</h1>
+    <p class="muted">Mini SIEM / IDS overview</p>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Brute Force Alerts</h2>
+            {% if bruteforce_alerts %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Source IP</th>
+                            <th>Failed Attempts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alert in bruteforce_alerts %}
+                        <tr>
+                            <td class="alert">{{ alert.src_ip }}</td>
+                            <td>{{ alert.failed_attempts }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No brute-force alerts.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Top Source IPs</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Source IP</th>
+                        <th>Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in source_ips %}
+                    <tr>
+                        <td>{{ row.src_ip }}</td>
+                        <td>{{ row.count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Event Counts by Type</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event Type</th>
+                        <th>Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in event_type_counts %}
+                    <tr>
+                        <td>{{ row.event_type }}</td>
+                        <td>{{ row.count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Recent Events</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>Type</th>
+                        <th>Severity</th>
+                        <th>Source IP</th>
+                        <th>User</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in recent_events %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.timestamp }}</td>
+                        <td>{{ row.event_type }}</td>
+                        <td>{{ row.severity }}</td>
+                        <td>{{ row.src_ip or "-" }}</td>
+                        <td>{{ row.username or "-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

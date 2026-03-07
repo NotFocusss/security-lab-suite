@@ -77,3 +77,56 @@ def fetch_events(db_path: str, limit: int = 50) -> list[sqlite3.Row]:
         return list(rows)
     finally:
         conn.close()
+
+
+def count_events_by_type(db_path: str) -> list[sqlite3.Row]:
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT event_type, COUNT(*) AS count
+            FROM events
+            GROUP BY event_type
+            ORDER BY count DESC, event_type ASC
+            """
+        ).fetchall()
+        return list(rows)
+    finally:
+        conn.close()
+
+
+def top_source_ips(db_path: str, limit: int = 10) -> list[sqlite3.Row]:
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT src_ip, COUNT(*) AS count
+            FROM events
+            WHERE src_ip IS NOT NULL AND src_ip != ''
+            GROUP BY src_ip
+            ORDER BY count DESC, src_ip ASC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        return list(rows)
+    finally:
+        conn.close()
+
+
+def fetch_auth_failures(db_path: str, limit: int = 1000) -> list[sqlite3.Row]:
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT id, timestamp, event_type, severity, src_ip, username, raw
+            FROM events
+            WHERE event_type = 'auth_fail'
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        return list(rows)
+    finally:
+        conn.close()
