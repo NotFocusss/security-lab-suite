@@ -85,11 +85,23 @@ def scan_cmd(
 
     table = Table(title="Network Mapper Inventory")
     table.add_column("Host", style="bold")
-    table.add_column("Open Ports")
+    table.add_column("Port")
+    table.add_column("Service")
+    table.add_column("Banner")
 
     for inv in inventories:
-        ports_str = ", ".join(str(p.port) for p in inv.ports) if inv.ports else "-"
-        table.add_row(inv.host, ports_str)
+        if not inv.ports:
+            table.add_row(inv.host, "-", "-", "-")
+            continue
+
+        first = True
+        for p in inv.ports:
+            banner = (p.banner[:60] + "...") if p.banner and len(p.banner) > 60 else (p.banner or "-")
+            if first:
+                table.add_row(inv.host, str(p.port), p.service_guess or "-", banner)
+                first = False
+            else:
+                table.add_row("", str(p.port), p.service_guess or "-", banner)
 
     print(table)
     print(f"[green]Wrote inventory:[/green] {out}")
