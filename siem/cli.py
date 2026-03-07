@@ -8,6 +8,7 @@ from rich.table import Table
 
 from .ingest import parse_auth_lines
 from .store import fetch_events, init_db, insert_event
+from .detection import detect_bruteforce
 
 app = typer.Typer(add_completion=False)
 
@@ -59,6 +60,38 @@ def show_events_cmd(
             row["src_ip"] or "-",
             row["username"] or "-",
         )
+
+    print(table)
+
+
+@app.command("detect-bruteforce")
+def detect_bruteforce_cmd(
+    db: Path = typer.Option(Path("out/siem.db"), "--db"),
+    threshold: int = typer.Option(3, "--threshold"),
+):
+    rows = fetch_events(str(db), limit=1000)
+
+    events = []
+    for r in rows:
+        events.append(
+            {
+                "event_type": r["event_type"],
+                "src_ip": r["src_ip"],
+            }
+        )
+
+    alerts = detect_bruteforce(events, threshold)
+
+    if not alerts:
+        print("[yellow]No brute force activity detected[/yellow]")
+        return
+
+    table = Table(title="Brute Force Alerts")
+    table.add_column("Source IP")
+    table.add_column("Failed Attempts")
+
+    for a in alerts:
+        table.add_row(a["src_ip"], str(a["failed_attempts"]))
 
     print(table)
 
